@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ตรวจข้อสอบปรนัย</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1c2733;--mut:#6b7785;--pri:#0f766e;--pri2:#0b5f58;--bad:#c0392b;--ok:#1e8e4e;--warn:#d98a00;--line:#dfe5ea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px}
+header{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;font-weight:700;flex:1}
+nav{display:flex;position:sticky;top:46px;z-index:19;background:#fff;border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:12px 4px;border:0;background:none;font:inherit;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
+nav button.on{color:var(--pri);border-color:var(--pri)}
+main{max-width:760px;margin:0 auto;padding:12px 12px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #c6cfd7;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+button.b{padding:11px 16px;border:0;border-radius:10px;background:var(--pri);color:#fff;font:inherit;font-weight:700}
+button.b:active{background:var(--pri2)} button.b.s{background:#e7edf1;color:var(--ink)} button.b.d{background:var(--bad)}
+button.b.sm{padding:6px 10px;font-size:14px;border-radius:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.f0{flex:0 0 auto}
+.mut{color:var(--mut);font-size:13px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:#e7edf1}
+.pill.ok{background:#dcf3e5;color:var(--ok)}.pill.bad{background:#fde3df;color:var(--bad)}.pill.warn{background:#fdf0d2;color:#9a6400}
+#camwrap{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;margin:0 auto}
+#cam{width:100%;height:100%;object-fit:cover;display:block}
+#guide{position:absolute;inset:0;pointer-events:none}
+#guide .q{position:absolute;left:12%;right:12%;top:8%;bottom:14%;border:2px dashed rgba(255,255,255,.7);border-radius:6px;transition:.2s}
+#guide.ready .q{border-color:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.35)}
+#guide i{position:absolute;width:9%;aspect-ratio:1;border:3px solid #ffd54a;border-radius:3px}
+#guide.ready i{border-color:#3ddc84}
+#guide i:nth-child(2){left:-4.5%;top:-4%}#guide i:nth-child(3){right:-4.5%;top:-4%}#guide i:nth-child(4){left:-4.5%;bottom:-4%}#guide i:nth-child(5){right:-6%;bottom:-5%;width:12%}
+#status{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;text-align:center}
+#shot{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left}th{background:#f0f4f6;position:sticky;top:0}
+td.n,th.n{text-align:right}
+.big{font-size:34px;font-weight:700;color:var(--pri)}
+.clo{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.clo div{background:#eef5f4;border-radius:8px;padding:6px 10px;font-size:14px}
+.scroll{overflow-x:auto}
+.fix{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}.fix span{flex:1;font-size:14px}.fix select{width:auto;padding:6px}
+details summary{cursor:pointer;font-weight:600;padding:4px 0}
+pre{background:#f0f4f6;padding:8px;border-radius:8px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:99px;z-index:50;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>📝 ตรวจข้อสอบปรนัย</h1><span class="mut" style="color:#cdeeea" id="hdrExam"></span></header>
+<nav id="nav"><button data-t="scan" class="on">สแกน</button><button data-t="res">ผลสอบ</button><button data-t="set">ตั้งค่า</button></nav>
+<main>
+
+<!-- ============ SCAN ============ -->
+<section id="t-scan">
+ <div class="card">
+  <div class="row"><div><label>รายวิชา</label><select id="selCourse"></select></div>
+  <div><label>ข้อสอบ</label><select id="selExam"></select></div></div>
+  <div id="examInfo" class="mut" style="margin-top:6px"></div>
+ </div>
+
+ <div id="scanCam">
+  <div id="camwrap"><video id="cam" playsinline muted></video>
+   <div id="guide"><div class="q"><i></i><i></i><i></i><i></i></div></div>
+   <div id="status">กดเปิดกล้อง</div></div>
+  <div class="row" style="margin-top:10px">
+   <button class="b" id="btnCam">เปิดกล้อง</button>
+   <button class="b" id="btnShot" disabled>ถ่ายและตรวจ</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+   <label class="b s" style="text-align:center;margin:0;color:var(--ink)">ถ่าย/เลือกรูปจากเครื่อง
+    <input type="file" id="fileIn" accept="image/*" capture="environment" class="hide"></label>
+  </div>
+  <p class="mut">วางใบคำตอบบนโต๊ะให้เรียบ ให้ช่องสี่เหลี่ยมดำทั้ง 4 มุมเข้ากรอบ (ช่องมุมขวาล่างใหญ่กว่าเพื่อบอกทิศ) กรอบจะเปลี่ยนเป็นสีเขียวเมื่อพบครบ 4 มุม</p>
+ </div>
+
+ <div id="scanRes" class="hide">
+  <div class="card"><canvas id="shot"></canvas>
+   <div class="mut" id="legend">เขียว = ถูก, แดง = ผิด, ส้ม = ว่าง/ฝนซ้ำ/จาง</div></div>
+  <div class="card">
+   <div class="row">
+    <div><label>รหัส 3 ตัวท้าย</label><input id="fId" inputmode="numeric" maxlength="3"></div>
+    <div><label>Section</label><select id="fSec"><option>1</option><option>2</option><option>3</option></select></div>
+    <div><label>ข้อสอบชุด</label><select id="fSet"></select></div>
+   </div>
+   <div id="who" style="margin-top:6px"></div>
+  </div>
+  <div class="card" id="scoreCard"></div>
+  <div class="card" id="fixCard"><h3>ข้อที่ควรตรวจซ้ำ</h3><div id="fixList"></div></div>
+  <div class="row"><button class="b s" id="btnRetake">ถ่ายใหม่</button><button class="b" id="btnSave">บันทึกและสแกนใบถัดไป</button></div>
+ </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="t-res" class="hide">
+ <div class="card">
+  <div class="row"><div><label>ข้อสอบ</label><select id="rExam"></select></div><div><label>Section</label><select id="rSec"><option value="">ทั้งหมด</option><option>1</option><option>2</option><option>3</option></select></div></div>
+  <div id="rSum" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px">
+   <button class="b sm" id="bCsv">ดาวน์โหลด CSV</button>
+   <button class="b sm s" id="bCopy">คัดลอกไปวางใน Google Sheet</button>
+   <button class="b sm s" id="bSend">ส่งเข้า Google Sheet</button>
+  </div>
+ </div>
+ <div class="card scroll"><table id="rTable"></table></div>
+ <div class="card"><h3>วิเคราะห์รายข้อ</h3><div class="scroll"><table id="itemTable"></table></div></div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="t-set" class="hide">
+ <div class="card"><h3>รายวิชา</h3>
+  <div class="row"><input id="newCourse" placeholder="ชื่อวิชา เช่น เคมีพื้นฐาน"><input id="newCode" placeholder="รหัสวิชา" style="max-width:130px"><button class="b f0" id="addCourse">เพิ่ม</button></div>
+  <div id="courseList" style="margin-top:8px"></div>
+ </div>
+ <div class="card"><h3>รายชื่อนักศึกษาของวิชาที่เลือก</h3>
+  <div class="mut">วางทีละบรรทัด: <b>รหัส ชื่อ</b> (ใช้เลขท้าย 3 หลักหรือรหัสเต็มก็ได้) ใช้เพื่อแสดงชื่อตอนสแกน</div>
+  <textarea id="roster" placeholder="061 สมชาย ใจดี&#10;062 สมหญิง รักเรียน"></textarea>
+  <div class="row" style="margin-top:6px"><button class="b sm" id="saveRoster">บันทึกรายชื่อ</button><span class="mut" id="rosterInfo"></span></div>
+ </div>
+ <div class="card"><h3>ข้อสอบ</h3><div id="examList"></div><button class="b" id="addExam" style="margin-top:8px">+ เพิ่มข้อสอบ</button></div>
+ <div class="card hide" id="examEd"><h3 id="examEdTitle">แก้ไขข้อสอบ</h3>
+  <label>ชื่อข้อสอบ</label><input id="eName">
+  <div class="row"><div><label>ใบคำตอบ</label><select id="eSheet"><option value="50">50 ข้อ</option><option value="100">100 ข้อ</option></select></div>
+   <div><label>จำนวนข้อสอบจริง</label><input id="eNq" type="number" min="1" max="100"></div>
+   <div><label>คะแนนต่อข้อ</label><select id="ePts"><option value="0.5">0.5 คะแนน</option><option value="1">1 คะแนน</option></select></div></div>
+  <label>เฉลย (ใส่ได้ทั้ง ก ข ค ง จ / A–E / 1–5 ติดกันหรือเว้นวรรค)</label>
+  <div id="keyBoxes"></div>
+  <label>การแบ่งคะแนนตาม CLO (บรรทัดละ 1 CLO)</label>
+  <textarea id="eClo" placeholder="CLO1: 1-20&#10;CLO2: 21-32"></textarea>
+  <div class="mut">รูปแบบ: ชื่อ: ช่วงข้อ เช่น <code>CLO1: 1-5</code> หรือ <code>CLO2: 6-10,15</code> ใช้แบ่งตามหน่วยก็ได้</div>
+  <div class="row" style="margin-top:10px"><button class="b s" id="eCancel">ยกเลิก</button><button class="b d f0" id="eDel">ลบ</button><button class="b" id="eSave">บันทึกข้อสอบ</button></div>
+ </div>
+ <div class="card"><h3>ส่งผลเข้า Google Sheet อัตโนมัติ (ไม่บังคับ)</h3>
+  <div class="mut">วาง URL ของ Apps Script ที่สร้างตามขั้นตอนด้านล่าง ถ้าไม่ใส่ก็ใช้ปุ่ม “คัดลอกไปวางใน Google Sheet” ได้เหมือนกัน</div>
+  <input id="hook" placeholder="https://script.google.com/macros/s/.../exec">
+  <button class="b sm" id="saveHook" style="margin-top:6px">บันทึก URL</button>
+  <details style="margin-top:8px"><summary>วิธีตั้งค่า (ทำครั้งเดียว)</summary>
+   <ol class="mut"><li>เปิด Google Sheet ที่จะรับคะแนน → ส่วนขยาย → Apps Script</li><li>ลบโค้ดเดิม วางโค้ดด้านล่าง แล้วกดบันทึก</li><li>ทำให้ใช้งานได้ → การทำให้ใช้งานได้รายการใหม่ → ประเภท “เว็บแอป” → ดำเนินการในฐานะ: ฉัน, ผู้มีสิทธิ์เข้าถึง: ทุกคน → ทำให้ใช้งานได้ แล้วอนุญาตสิทธิ์</li><li>คัดลอก URL เว็บแอปมาวางด้านบน</li></ol>
+   <pre id="gs"></pre><button class="b sm s" id="copyGs">คัดลอกโค้ด</button>
+  </details>
+ </div>
+ <div class="card"><h3>สำรองข้อมูล</h3>
+  <div class="mut">ข้อมูลเก็บในเครื่องนี้ ควรดาวน์โหลดสำรองเป็นระยะ ไม่เก็บรูปถ่ายใด ๆ</div>
+  <div class="row" style="margin-top:6px"><button class="b sm" id="bkExp">ดาวน์โหลดไฟล์สำรอง</button>
+  <label class="b sm s" style="margin:0;text-align:center;color:var(--ink)">นำเข้าไฟล์สำรอง<input type="file" id="bkImp" accept=".json" class="hide"></label></div>
+  <div class="row" style="margin-top:10px"><div><label>ฝนจาง: ค่าต่ำสุดที่ถือว่าฝน (0.05–0.4)</label><input id="thr" type="number" step="0.01" min="0.05" max="0.4"></div></div>
+ </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const LAYOUTS={50:{"sheet":"50q","page_mm":[210,297],"bubble_radius_mm":2.3,"markers":[{"id":"TL","cx":14,"cy":67,"size":6},{"id":"TR","cx":196,"cy":67,"size":6},{"id":"BL","cx":14,"cy":285,"size":6},{"id":"BR","cx":196,"cy":285,"size":9}],"student_id":{"cols_x":[33,40,47],"rows_y":[90.0,95.6,101.2,106.8,112.4,118.0,123.6,129.2,134.8,140.4],"digits":[0,1,2,3,4,5,6,7,8,9]},"section":{"cols_x":[65],"rows_y":[90.0,95.6,101.2],"digits":[1,2,3]},"exam_set":{"x":98,"rows_y":[90.0,95.6,101.2,106.8],"options":["A","B","C","D"]},"answers":{"rows_per_col":10,"columns":5,"order":"column-major","options":["ก","ข","ค","ง","จ"],"items":[{"q":1,"cy":158.0,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":2,"cy":168.5,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":3,"cy":179.0,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":4,"cy":189.5,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":5,"cy":200.0,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":6,"cy":210.5,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":7,"cy":221.0,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":8,"cy":231.5,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":9,"cy":242.0,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":10,"cy":252.5,"cx":[33.0,38.4,43.8,49.2,54.6]},{"q":11,"cy":158.0,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":12,"cy":168.5,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":13,"cy":179.0,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":14,"cy":189.5,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":15,"cy":200.0,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":16,"cy":210.5,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":17,"cy":221.0,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":18,"cy":231.5,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":19,"cy":242.0,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":20,"cy":252.5,"cx":[66.0,71.4,76.8,82.2,87.6]},{"q":21,"cy":158.0,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":22,"cy":168.5,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":23,"cy":179.0,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":24,"cy":189.5,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":25,"cy":200.0,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":26,"cy":210.5,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":27,"cy":221.0,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":28,"cy":231.5,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":29,"cy":242.0,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":30,"cy":252.5,"cx":[99.0,104.4,109.8,115.2,120.6]},{"q":31,"cy":158.0,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":32,"cy":168.5,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":33,"cy":179.0,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":34,"cy":189.5,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":35,"cy":200.0,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":36,"cy":210.5,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":37,"cy":221.0,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":38,"cy":231.5,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":39,"cy":242.0,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":40,"cy":252.5,"cx":[132.0,137.4,142.8,148.2,153.6]},{"q":41,"cy":158.0,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":42,"cy":168.5,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":43,"cy":179.0,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":44,"cy":189.5,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":45,"cy":200.0,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":46,"cy":210.5,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":47,"cy":221.0,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":48,"cy":231.5,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":49,"cy":242.0,"cx":[165.0,170.4,175.8,181.2,186.6]},{"q":50,"cy":252.5,"cx":[165.0,170.4,175.8,181.2,186.6]}]}},100:{"sheet":"100q","page_mm":[210,297],"bubble_radius_mm":2.0,"markers":[{"id":"TL","cx":14,"cy":67,"size":6},{"id":"TR","cx":196,"cy":67,"size":6},{"id":"BL","cx":14,"cy":285,"size":6},{"id":"BR","cx":196,"cy":285,"size":9}],"student_id":{"cols_x":[33,40,47],"rows_y":[90.0,95.6,101.2,106.8,112.4,118.0,123.6,129.2,134.8,140.4],"digits":[0,1,2,3,4,5,6,7,8,9]},"section":{"cols_x":[65],"rows_y":[90.0,95.6,101.2],"digits":[1,2,3]},"exam_set":{"x":98,"rows_y":[90.0,95.6,101.2,106.8],"options":["A","B","C","D"]},"answers":{"rows_per_col":20,"columns":5,"order":"column-major","options":["ก","ข","ค","ง","จ"],"items":[{"q":1,"cy":158.0,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":2,"cy":164.2,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":3,"cy":170.4,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":4,"cy":176.6,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":5,"cy":182.8,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":6,"cy":189.0,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":7,"cy":195.2,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":8,"cy":201.4,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":9,"cy":207.6,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":10,"cy":213.8,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":11,"cy":220.0,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":12,"cy":226.2,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":13,"cy":232.4,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":14,"cy":238.6,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":15,"cy":244.8,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":16,"cy":251.0,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":17,"cy":257.2,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":18,"cy":263.4,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":19,"cy":269.6,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":20,"cy":275.8,"cx":[33.0,38.0,43.0,48.0,53.0]},{"q":21,"cy":158.0,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":22,"cy":164.2,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":23,"cy":170.4,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":24,"cy":176.6,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":25,"cy":182.8,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":26,"cy":189.0,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":27,"cy":195.2,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":28,"cy":201.4,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":29,"cy":207.6,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":30,"cy":213.8,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":31,"cy":220.0,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":32,"cy":226.2,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":33,"cy":232.4,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":34,"cy":238.6,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":35,"cy":244.8,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":36,"cy":251.0,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":37,"cy":257.2,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":38,"cy":263.4,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":39,"cy":269.6,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":40,"cy":275.8,"cx":[66.0,71.0,76.0,81.0,86.0]},{"q":41,"cy":158.0,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":42,"cy":164.2,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":43,"cy":170.4,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":44,"cy":176.6,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":45,"cy":182.8,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":46,"cy":189.0,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":47,"cy":195.2,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":48,"cy":201.4,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":49,"cy":207.6,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":50,"cy":213.8,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":51,"cy":220.0,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":52,"cy":226.2,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":53,"cy":232.4,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":54,"cy":238.6,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":55,"cy":244.8,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":56,"cy":251.0,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":57,"cy":257.2,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":58,"cy":263.4,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":59,"cy":269.6,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":60,"cy":275.8,"cx":[99.0,104.0,109.0,114.0,119.0]},{"q":61,"cy":158.0,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":62,"cy":164.2,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":63,"cy":170.4,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":64,"cy":176.6,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":65,"cy":182.8,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":66,"cy":189.0,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":67,"cy":195.2,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":68,"cy":201.4,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":69,"cy":207.6,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":70,"cy":213.8,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":71,"cy":220.0,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":72,"cy":226.2,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":73,"cy":232.4,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":74,"cy":238.6,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":75,"cy":244.8,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":76,"cy":251.0,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":77,"cy":257.2,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":78,"cy":263.4,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":79,"cy":269.6,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":80,"cy":275.8,"cx":[132.0,137.0,142.0,147.0,152.0]},{"q":81,"cy":158.0,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":82,"cy":164.2,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":83,"cy":170.4,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":84,"cy":176.6,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":85,"cy":182.8,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":86,"cy":189.0,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":87,"cy":195.2,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":88,"cy":201.4,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":89,"cy":207.6,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":90,"cy":213.8,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":91,"cy":220.0,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":92,"cy":226.2,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":93,"cy":232.4,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":94,"cy":238.6,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":95,"cy":244.8,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":96,"cy":251.0,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":97,"cy":257.2,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":98,"cy":263.4,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":99,"cy":269.6,"cx":[165.0,170.0,175.0,180.0,185.0]},{"q":100,"cy":275.8,"cx":[165.0,170.0,175.0,180.0,185.0]}]}}};
+const OPT=['ก','ข','ค','ง','จ'];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= STATE ================= */
+const SEED={v:1,cur:{course:'c1',exam:'e1'},hook:'',thr:0.14,
+ courses:[{id:'c1',name:'เคมีพื้นฐาน',code:'วท 021006',roster:[]}],
+ exams:[{id:'e1',courseId:'c1',name:'สอบกลางภาค (ตัวอย่าง)',sheet:50,nq:32,pts:0.5,
+  keys:{A:'52124351322354214215444312332454',B:'53333434441235213452143331535231'},
+  clos:'CLO1: 1-20\nCLO2: 21-32'}],
+ results:[]};
+let S;
+try{S=JSON.parse(localStorage.getItem('omr_v1'))}catch(e){}
+if(!S||!S.courses)S=JSON.parse(JSON.stringify(SEED));
+function save(){try{localStorage.setItem('omr_v1',JSON.stringify(S))}catch(e){}}
+const course=()=>S.courses.find(c=>c.id===S.cur.course)||S.courses[0];
+const exam=()=>S.exams.find(e=>e.id===S.cur.exam);
+
+/* ================= OMR ENGINE (no libraries) ================= */
+function toGray(canvas){
+  const w=canvas.width,h=canvas.height,d=canvas.getContext('2d').getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*151+d[j+2]*28)>>8;
+  return {g,w,h};
+}
+function findMarkers(G){
+  const {g,w,h}=G, W1=w+1;
+  const I=new Float64Array(W1*(h+1));
+  for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=g[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+r}}
+  const R=Math.max(15,Math.round(w/16)), bin=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    for(let x=0;x<w;x++){const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1);
+      const s=I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0], m=s/((x1-x0)*(y1-y0));
+      if(g[y*w+x]<m*0.72)bin[y*w+x]=1}}
+  const seen=new Uint8Array(w*h),st=new Int32Array(w*h),cand=[];
+  const amin=Math.max(60,w*h*0.00008),amax=w*h*0.012;
+  for(let p0=0;p0<w*h;p0++){ if(!bin[p0]||seen[p0])continue;
+    let sp=0;st[sp++]=p0;seen[p0]=1;let a=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;
+    while(sp){const p=st[--sp],x=p%w,y=(p/w)|0;a++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&bin[p-1]&&!seen[p-1]){seen[p-1]=1;st[sp++]=p-1}
+      if(x<w-1&&bin[p+1]&&!seen[p+1]){seen[p+1]=1;st[sp++]=p+1}
+      if(y>0&&bin[p-w]&&!seen[p-w]){seen[p-w]=1;st[sp++]=p-w}
+      if(y<h-1&&bin[p+w]&&!seen[p+w]){seen[p+w]=1;st[sp++]=p+w}}
+    if(a<amin||a>amax)continue;
+    const bw=x1-x0+1,bh=y1-y0+1,asp=bw/bh,fill=a/(bw*bh);
+    if(asp<0.65||asp>1.55||fill<0.72)continue;
+    cand.push({x:sx/a,y:sy/a,a});}
+  if(cand.length<4)return {ok:false,n:cand.length};
+  const best=(f)=>cand.reduce((b,c)=>f(c)>f(b)?c:b);
+  const tl=best(c=>-(c.x+c.y)),br=best(c=>c.x+c.y),tr=best(c=>c.x-c.y),bl=best(c=>c.y-c.x);
+  const q=[tl,tr,br,bl];
+  if(new Set(q).size<4)return {ok:false,n:cand.length};
+  // orientation: largest marker belongs at BR
+  let mi=0;q.forEach((c,i)=>{if(c.a>q[mi].a)mi=i});
+  const rot=(mi-2+4)%4, pts=[0,1,2,3].map(i=>q[(i+rot)%4]);
+  const others=pts.filter((_,i)=>i!==2).map(c=>c.a).sort((a,b)=>a-b);
+  const orientOk=pts[2].a>1.35*others[1];
+  // sanity: quad must be reasonably large
+  return {ok:true,pts,orientOk,rot};
+}
+function homography(src,dst){ // maps src->dst, 4 pts
+  const A=[],B=[];
+  for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+  for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;
+    [A[i],A[p]]=[A[p],A[i]];[B[i],B[p]]=[B[p],B[i]];
+    for(let r=i+1;r<8;r++){const f=A[r][i]/A[i][i];for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}}
+  const h=new Array(8);
+  for(let i=7;i>=0;i--){let s=B[i];for(let c=i+1;c<8;c++)s-=A[i][c]*h[c];h[i]=s/A[i][i]}
+  return h;
+}
+const mapPt=(H,x,y)=>{const d=H[6]*x+H[7]*y+1;return [(H[0]*x+H[1]*y+H[2])/d,(H[3]*x+H[4]*y+H[5])/d]};
+
+function readSheet(G,lay,M){
+  const mk={};lay.markers.forEach(m=>mk[m.id]=m);
+  const src=['TL','TR','BR','BL'].map(i=>[mk[i].cx,mk[i].cy]);
+  const dst=M.pts.map(p=>[p.x,p.y]);
+  const H=homography(src,dst), r=lay.bubble_radius_mm, {g,w,h}=G;
+  const px=(x,y)=>{const ix=Math.round(x),iy=Math.round(y);return(ix<0||iy<0||ix>=w||iy>=h)?255:g[iy*w+ix]};
+  const disc=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const dx=i/3*0.66*r,dy=j/3*0.66*r;if(dx*dx+dy*dy<=(0.66*r)**2)disc.push([dx,dy])}
+  const paperOff=[];for(const s of[-1,1])for(const dx of[-1,0,1])paperOff.push([dx,s*3.0]);
+  function dark(cx,cy){
+    let a=0;for(const[dx,dy]of disc){const[x,y]=mapPt(H,cx+dx,cy+dy);a+=px(x,y)}a/=disc.length;
+    let b=0;for(const[dx,dy]of paperOff){const[x,y]=mapPt(H,cx+dx,cy+dy);b+=px(x,y)}b/=paperOff.length;
+    return Math.max(0,1-a/Math.max(b,1));
+  }
+  const FILL=S.thr||0.14;
+  function pick(v,labels){
+    const o=v.map((x,i)=>i).sort((a,b)=>v[b]-v[a]),t=v[o[0]],s2=v[o[1]];
+    if(t<FILL)return{i:null,st:'blank',v};
+    if(s2>=FILL&&s2>0.55*t)return{i:null,st:'multi',v};
+    return{i:o[0],st:t<FILL*1.6?'weak':'ok',v};
+  }
+  const sid=lay.student_id,digits=sid.cols_x.map(cx=>pick(sid.rows_y.map(y=>dark(cx,y))));
+  const sec=lay.section,secR=pick(sec.rows_y.map(y=>dark(sec.cols_x[0],y)));
+  const ex=lay.exam_set,setR=pick(ex.rows_y.map(y=>dark(ex.x,y)));
+  const ans=lay.answers.items.map(it=>pick(it.cx.map(x=>dark(x,it.cy))));
+  return {H,lay,digits,sec:secR,set:setR,ans};
+}
+function processCanvas(src){
+  const sc=Math.min(1,1800/Math.max(src.width,src.height));
+  const c=document.createElement('canvas');c.width=Math.round(src.width*sc);c.height=Math.round(src.height*sc);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  const G=toGray(c),M=findMarkers(G);
+  return {c,G,M};
+}
+
+/* ================= SCORING ================= */
+function parseKey(s){
+  const m={'ก':1,'ข':2,'ค':3,'ง':4,'จ':5,'A':1,'B':2,'C':3,'D':4,'E':5};
+  const out=[];for(const ch of String(s||'').toUpperCase()){if(/\s|,/.test(ch))continue;
+    if(m[ch])out.push(m[ch]);else if(/[1-5]/.test(ch))out.push(+ch);}
+  return out;
+}
+function parseClos(t){
+  return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const i=l.indexOf(':');if(i<0)return null;const name=l.slice(0,i).trim(),qs=[];
+    l.slice(i+1).split(',').forEach(p=>{p=p.trim();const m=p.match(/^(\d+)\s*-\s*(\d+)$/);
+      if(m){for(let q=+m[1];q<=+m[2];q++)qs.push(q)}else if(/^\d+$/.test(p))qs.push(+p)});
+    return{name,qs};}).filter(Boolean);
+}
+// answers: array index 0..nq-1 values 1..5 | 0 blank | -1 multi
+function grade(ex,set,answers){
+  const key=parseKey(ex.keys[set]);if(!key.length)return null;
+  const nq=ex.nq,ok=[];let correct=0;
+  for(let q=0;q<nq;q++){const c=answers[q]===key[q];ok[q]=c;if(c)correct++}
+  const clo={};parseClos(ex.clos).forEach(c=>{let n=0,tot=0;c.qs.forEach(q=>{if(q<=nq){tot++;if(ok[q-1])n++}});clo[c.name]={pts:n*ex.pts,max:tot*ex.pts}});
+  return{correct,score:correct*ex.pts,max:nq*ex.pts,clo,ok,key};
+}
+const fmt=n=>(Math.round(n*100)/100).toString();
+
+/* ================= SCAN UI ================= */
+let stream=null,liveTimer=null,cur=null; // cur = current scan {c,rd,answers,...}
+function fillSelectors(){
+  $('#selCourse').innerHTML=S.courses.map(c=>`<option value="${c.id}">${esc(c.name)} ${esc(c.code)}</option>`).join('');
+  $('#selCourse').value=S.cur.course;
+  const ex=S.exams.filter(e=>e.courseId===S.cur.course);
+  if(!ex.find(e=>e.id===S.cur.exam))S.cur.exam=ex[0]?.id||'';
+  $('#selExam').innerHTML=ex.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')||'<option value="">(ยังไม่มีข้อสอบ — ไปที่ตั้งค่า)</option>';
+  $('#selExam').value=S.cur.exam;
+  const e=exam();$('#hdrExam').textContent=e?e.name:'';
+  $('#examInfo').innerHTML=e?`${e.nq} ข้อ × ${fmt(e.pts)} คะแนน = ${fmt(e.nq*e.pts)} · ชุดที่มีเฉลย: ${Object.keys(e.keys).filter(k=>parseKey(e.keys[k]).length).join(', ')||'—'} · สแกนแล้ว ${S.results.filter(r=>r.examId===e.id).length} ใบ`:'';
+  save();
+}
+$('#selCourse').onchange=e=>{S.cur.course=e.target.value;fillSelectors();renderSet()};
+$('#selExam').onchange=e=>{S.cur.exam=e.target.value;fillSelectors()};
+
+async function startCam(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false});
+    const v=$('#cam');v.srcObject=stream;await v.play();
+    $('#btnShot').disabled=false;$('#btnCam').textContent='ปิดกล้อง';$('#status').textContent='จัดใบให้ 4 มุมเข้ากรอบ';
+    liveTimer=setInterval(liveCheck,450);
+  }catch(err){$('#status').textContent='เปิดกล้องไม่ได้ — ใช้ปุ่ม “ถ่าย/เลือกรูปจากเครื่อง” แทนได้';toast('เปิดกล้องไม่ได้: '+(err.name||err))}
+}
+function stopCam(){clearInterval(liveTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#cam').srcObject=null;$('#btnShot').disabled=true;$('#btnCam').textContent='เปิดกล้อง';$('#guide').classList.remove('ready');$('#status').textContent='กดเปิดกล้อง'}
+$('#btnCam').onclick=()=>stream?stopCam():startCam();
+const liveC=document.createElement('canvas');
+function liveCheck(){
+  const v=$('#cam');if(!v.videoWidth)return;
+  const s=480/Math.max(v.videoWidth,v.videoHeight);liveC.width=Math.round(v.videoWidth*s);liveC.height=Math.round(v.videoHeight*s);
+  liveC.getContext('2d').drawImage(v,0,0,liveC.width,liveC.height);
+  const M=findMarkers(toGray(liveC));
+  const ok=M.ok&&M.orientOk;$('#guide').classList.toggle('ready',!!ok);
+  $('#status').textContent=ok?'พบครบ 4 มุม — กด “ถ่ายและตรวจ” ได้เลย':(M.ok?'พบ 4 มุมแต่ทิศอาจกลับ ตรวจให้มุมใหญ่อยู่ขวาล่าง':'ยังไม่พบมุมครบ 4 จุด');
+}
+$('#btnShot').onclick=()=>{const v=$('#cam');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);handleImage(c)};
+$('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);URL.revokeObjectURL(img.src);handleImage(c)};img.src=URL.createObjectURL(f);e.target.value=''};
+
+function handleImage(src){
+  const e=exam();if(!e){toast('ยังไม่มีข้อสอบ ไปเพิ่มที่แท็บตั้งค่า');return}
+  const P=processCanvas(src);
+  if(!P.M.ok){toast('หาเครื่องหมายมุมไม่ครบ ลองถ่ายใหม่ให้เห็นครบทั้ง 4 มุม');return}
+  const lay=LAYOUTS[e.sheet],rd=readSheet(P.G,lay,P.M);
+  cur={P,rd,exam:e,orient:P.M.orientOk};
+  // initial form values
+  const dg=rd.digits.map(d=>d.i===null?null:lay.student_id.digits[d.i]);
+  $('#fId').value=dg.every(x=>x!==null)?dg.join(''):'';
+  $('#fSec').value=rd.sec.i===null?'':lay.section.digits[rd.sec.i];
+  $('#fSet').innerHTML='<option value="">— เลือก —</option>'+lay.exam_set.options.filter(o=>o==='A'||o==='B').map(o=>`<option>${o}</option>`).join('');
+  $('#fSet').value=rd.set.i===null?'':lay.exam_set.options[rd.set.i];
+  cur.ans=rd.ans.slice(0,e.nq).map(a=>a.i===null?(a.st==='multi'?-1:0):a.i+1);
+  cur.fixed={};
+  if(stream)stopCam();
+  $('#scanCam').classList.add('hide');$('#scanRes').classList.remove('hide');window.scrollTo(0,0);
+  refreshScan();
+}
+function refreshScan(){
+  const e=cur.exam,lay=LAYOUTS[e.sheet],id=$('#fId').value,set=$('#fSet').value;
+  const ros=course().roster.find(r=>r.id3===id);
+  $('#who').innerHTML=!/^\d{3}$/.test(id)?'<span class="pill bad">อ่านรหัสไม่ครบ — กรอกเอง</span>':ros?`<span class="pill ok">${esc(ros.name)}</span>`:'<span class="pill warn">ไม่พบรหัสนี้ในรายชื่อ</span>';
+  const G=set?grade(e,set,cur.ans):null;cur.G=G;
+  let html='';
+  if(!set)html='<div class="pill bad">ยังไม่ได้ฝนชุดข้อสอบ — เลือกชุดด้านบน</div>';
+  else if(!G)html=`<div class="pill bad">ยังไม่มีเฉลยชุด ${set} — ไปเพิ่มที่ตั้งค่า</div>`;
+  else html=`<div class="mut">คะแนนรวม (ชุด ${set})</div><div class="big">${fmt(G.score)} <span style="font-size:18px;color:var(--mut)">/ ${fmt(G.max)}</span></div><div class="mut">ถูก ${G.correct} จาก ${e.nq} ข้อ</div><div class="clo">${Object.entries(G.clo).map(([k,v])=>`<div><b>${esc(k)}</b> ${fmt(v.pts)}/${fmt(v.max)}</div>`).join('')}</div>`;
+  $('#scoreCard').innerHTML=html;
+  // flags
+  const fl=[],bl=[];cur.ans.forEach((a,i)=>{const st=cur.rd.ans[i].st;if(a===-1||st==='weak'||cur.fixed[i]!==undefined)fl.push(i);else if(a===0)bl.push(i)});
+  const row=i=>{const a=cur.ans[i],st=cur.rd.ans[i].st,why=a===-1?'ฝนซ้ำหลายตัวเลือก (นับผิด)':a===0?'ไม่ได้ฝน':st==='weak'?'ฝนจางมาก':'แก้ไขแล้ว';
+    return `<div class="fix"><span>ข้อ ${i+1}: ${why}</span><select data-q="${i}"><option value="0">ว่าง</option>${OPT.map((o,k)=>`<option value="${k+1}">${o}</option>`).join('')}</select></div>`};
+  $('#fixCard').classList.toggle('hide',!fl.length&&!bl.length);
+  $('#fixList').innerHTML=(fl.length?fl.map(row).join(''):'<div class="mut">ไม่มีข้อฝนซ้ำหรือจาง</div>')+(bl.length?`<details><summary>ข้อที่ไม่ได้ฝน ${bl.length} ข้อ (นับ 0 คะแนน)</summary>${bl.map(row).join('')}</details>`:'');
+  $$('#fixList select').forEach(s=>{s.value=Math.max(0,cur.ans[+s.dataset.q]);s.onchange=()=>{cur.ans[+s.dataset.q]=+s.value;cur.fixed[+s.dataset.q]=1;refreshScan()}});
+  drawShot();
+}
+['#fId','#fSec','#fSet'].forEach(s=>$(s).addEventListener('input',()=>cur&&refreshScan()));
+function drawShot(){
+  const {c}=cur.P,cv=$('#shot');cv.width=c.width;cv.height=c.height;const x=cv.getContext('2d');x.drawImage(c,0,0);
+  const e=cur.exam,lay=LAYOUTS[e.sheet],H=cur.rd.H,r=lay.bubble_radius_mm,G=cur.G;
+  const pr=mapPt(H,0,0),pr2=mapPt(H,r,0),R=Math.hypot(pr2[0]-pr[0],pr2[1]-pr[1])*1.25;
+  function ring(cx,cy,col,lw){const[p,q]=mapPt(H,cx,cy);x.beginPath();x.arc(p,q,R,0,7);x.strokeStyle=col;x.lineWidth=lw||Math.max(3,R/4);x.stroke()}
+  lay.answers.items.forEach((it,i)=>{ if(i>=e.nq)return;const a=cur.ans[i];
+    if(a>0){const ok=G&&G.ok[i];ring(it.cx[a-1],it.cy,ok?'#1e8e4e':(G?'#c0392b':'#0f766e'));
+      if(G&&!ok&&G.key[i]){ring(it.cx[G.key[i]-1],it.cy,'rgba(30,142,78,.9)',Math.max(2,R/6))}}
+    else it.cx.forEach(cx=>ring(cx,it.cy,'#e69500',Math.max(2,R/6)));});
+  const sid=lay.student_id;cur.rd.digits.forEach((d,k)=>{if(d.i!==null)ring(sid.cols_x[k],sid.rows_y[d.i],'#0f766e')});
+  if(cur.rd.sec.i!==null)ring(lay.section.cols_x[0],lay.section.rows_y[cur.rd.sec.i],'#0f766e');
+  if(cur.rd.set.i!==null)ring(lay.exam_set.x,lay.exam_set.rows_y[cur.rd.set.i],'#0f766e');
+}
+$('#btnRetake').onclick=()=>{cur=null;$('#scanRes').classList.add('hide');$('#scanCam').classList.remove('hide')};
+$('#btnSave').onclick=()=>{
+  const e=cur.exam,id=$('#fId').value,sec=$('#fSec').value,set=$('#fSet').value;
+  if(!/^\d{3}$/.test(id))return toast('กรอกรหัส 3 หลักก่อนบันทึก');
+  if(!sec)return toast('เลือก Section ก่อนบันทึก');
+  if(!set||!cur.G)return toast('ต้องมีชุดข้อสอบและเฉลยก่อนบันทึก');
+  const ros=course().roster.find(r=>r.id3===id);
+  const rec={examId:e.id,id3:id,section:sec,name:ros?ros.name:'',set,ans:cur.ans.slice(),correct:cur.G.correct,score:cur.G.score,max:cur.G.max,
+   clo:Object.fromEntries(Object.entries(cur.G.clo).map(([k,v])=>[k,v.pts])),t:new Date().toISOString()};
+  const k=S.results.findIndex(r=>r.examId===e.id&&r.id3===id&&r.section===sec);
+  if(k>=0){S.results[k]=rec;toast('รหัสนี้เคยสแกนแล้ว — แทนที่ผลเดิม')}else{S.results.push(rec);toast(`บันทึก ${id}: ${fmt(rec.score)} คะแนน`)}
+  save();fillSelectors();cur=null;$('#scanRes').classList.add('hide');$('#scanCam').classList.remove('hide');
+  if(!stream)startCam();
+};
+
+/* ================= RESULTS ================= */
+function resRows(){const e=$('#rExam').value,sec=$('#rSec').value;return S.results.filter(r=>r.examId===e&&(!sec||r.section===sec)).sort((a,b)=>a.section.localeCompare(b.section)||a.id3.localeCompare(b.id3))}
+function renderRes(){
+  const exs=S.exams;$('#rExam').innerHTML=exs.map(e=>`<option value="${e.id}">${esc(course2(e).name)} · ${esc(e.name)}</option>`).join('');
+  if(S.cur.exam)$('#rExam').value=S.cur.exam;
+  const e=S.exams.find(x=>x.id===$('#rExam').value);if(!e){$('#rTable').innerHTML='';return}
+  const rows=resRows(),clos=parseClos(e.clos).map(c=>c.name);
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  $('#rSum').innerHTML=rows.length?`<b>${rows.length}</b> คน · เฉลี่ย <b>${fmt(avg(rows.map(r=>r.score)))}</b>/${fmt(e.nq*e.pts)} · สูงสุด ${fmt(Math.max(...rows.map(r=>r.score)))} · ต่ำสุด ${fmt(Math.min(...rows.map(r=>r.score)))}<div class="clo">${clos.map(c=>{const m=parseClos(e.clos).find(x=>x.name===c),max=m.qs.filter(q=>q<=e.nq).length*e.pts,a=avg(rows.map(r=>r.clo[c]||0));return`<div><b>${esc(c)}</b> เฉลี่ย ${fmt(a)}/${fmt(max)} (${max?Math.round(a/max*100):0}%)</div>`}).join('')}</div>`:'<span class="mut">ยังไม่มีผลสอบ</span>';
+  $('#rTable').innerHTML=`<tr><th>Sec</th><th>รหัส</th><th>ชื่อ</th><th>ชุด</th><th class="n">รวม</th>${clos.map(c=>`<th class="n">${esc(c)}</th>`).join('')}<th></th></tr>`+
+   rows.map(r=>`<tr><td>${r.section}</td><td>${r.id3}</td><td>${esc(r.name)}</td><td>${r.set}</td><td class="n"><b>${fmt(r.score)}</b></td>${clos.map(c=>`<td class="n">${fmt(r.clo[c]||0)}</td>`).join('')}<td><button class="b sm s" data-del="${r.id3}|${r.section}">ลบ</button></td></tr>`).join('');
+  $$('#rTable [data-del]').forEach(b=>b.onclick=()=>{const[i,s]=b.dataset.del.split('|');if(confirm(`ลบผลของรหัส ${i} (Section ${s})?`)){S.results=S.results.filter(r=>!(r.examId===e.id&&r.id3===i&&r.section===s));save();renderRes()}});
+  // item analysis
+  const it=[];for(let q=0;q<e.nq;q++){let n=0,t=0;rows.forEach(r=>{const key=parseKey(e.keys[r.set]);if(!key.length)return;t++;if(r.ans[q]===key[q])n++});it.push(t?n/t:null)}
+  $('#itemTable').innerHTML='<tr>'+it.map((_,i)=>`<th class="n">${i+1}</th>`).join('')+'</tr><tr>'+it.map(v=>`<td class="n" style="color:${v===null?'#999':v<0.4?'#c0392b':'inherit'}">${v===null?'-':Math.round(v*100)}</td>`).join('')+'</tr>';
+}
+const course2=e=>S.courses.find(c=>c.id===e.courseId)||{name:'',code:''};
+$('#rExam').onchange=renderRes;$('#rSec').onchange=renderRes;
+function tableData(){const e=S.exams.find(x=>x.id===$('#rExam').value),clos=parseClos(e.clos).map(c=>c.name);
+  const head=['Section','รหัส3ตัวท้าย','ชื่อ','ชุด','คะแนนรวม','คะแนนเต็ม',...clos,'ถูก(ข้อ)','คำตอบ'];
+  const rows=resRows().map(r=>[r.section,r.id3,r.name,r.set,r.score,r.max,...clos.map(c=>r.clo[c]||0),r.correct,r.ans.map(a=>a>0?OPT[a-1]:a===-1?'*':'-').join('')]);
+  return{e,head,rows}}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#bCsv').onclick=()=>{const{e,head,rows}=tableData();const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  dl(`ผลสอบ_${e.name}.csv`,'﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\n'),'text/csv')};
+$('#bCopy').onclick=async()=>{const{head,rows}=tableData();const t=[head,...rows].map(r=>r.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว วางใน Google Sheet ได้เลย')}catch(e){prompt('คัดลอกข้อความนี้',t)}};
+$('#bSend').onclick=async()=>{if(!S.hook)return toast('ยังไม่ได้ตั้ง URL ใน “ตั้งค่า”');
+  const{e,head,rows}=tableData();
+  try{await fetch(S.hook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({sheet:e.name.slice(0,90),header:head,rows})});toast(`ส่ง ${rows.length} แถวแล้ว ตรวจใน Google Sheet`)}catch(err){toast('ส่งไม่สำเร็จ: '+err.message)}};
+
+/* ================= SETTINGS ================= */
+let editing=null;
+const GS=`function doPost(e){
+  var d=JSON.parse(e.postData.contents);
+  var ss=SpreadsheetApp.getActiveSpreadsheet();
+  var sh=ss.getSheetByName(d.sheet)||ss.insertSheet(d.sheet);
+  if(sh.getLastRow()==0){sh.appendRow(d.header);sh.setFrozenRows(1);}
+  sh.getRange(1,2,sh.getMaxRows(),1).setNumberFormat('@');
+  var data=sh.getDataRange().getValues();
+  d.rows.forEach(function(r){
+    var row=-1;
+    for(var i=1;i<data.length;i++){if(String(data[i][0])==String(r[0])&&String(data[i][1])==String(r[1])){row=i+1;break;}}
+    if(row<0){row=sh.getLastRow()+1;}
+    sh.getRange(row,1,1,r.length).setValues([r]);
+  });
+  return ContentService.createTextOutput('ok');
+}`;
+$('#gs').textContent=GS;
+$('#copyGs').onclick=async()=>{try{await navigator.clipboard.writeText(GS);toast('คัดลอกโค้ดแล้ว')}catch(e){toast('คัดลอกไม่ได้ ลากเลือกข้อความเอง')}};
+$('#saveHook').onclick=()=>{S.hook=$('#hook').value.trim();save();toast('บันทึก URL แล้ว')};
+function renderSet(){
+  $('#courseList').innerHTML=S.courses.map(c=>`<div class="fix"><span><b>${esc(c.name)}</b> ${esc(c.code)} <span class="mut">(${c.roster.length} คน)</span></span><button class="b sm s" data-pick="${c.id}">${c.id===S.cur.course?'✓ ใช้อยู่':'เลือก'}</button><button class="b sm s" data-cdel="${c.id}">ลบ</button></div>`).join('');
+  $$('[data-pick]').forEach(b=>b.onclick=()=>{S.cur.course=b.dataset.pick;fillSelectors();renderSet()});
+  $$('[data-cdel]').forEach(b=>b.onclick=()=>{if(S.courses.length<2)return toast('ต้องมีอย่างน้อย 1 รายวิชา');const c=S.courses.find(x=>x.id===b.dataset.cdel);
+    if(confirm(`ลบวิชา ${c.name} พร้อมข้อสอบและผลสอบทั้งหมด?`)){const ids=S.exams.filter(e=>e.courseId===c.id).map(e=>e.id);S.exams=S.exams.filter(e=>e.courseId!==c.id);S.results=S.results.filter(r=>!ids.includes(r.examId));S.courses=S.courses.filter(x=>x.id!==c.id);if(S.cur.course===c.id)S.cur.course=S.courses[0].id;fillSelectors();renderSet()}});
+  $('#roster').value=course().roster.map(r=>r.id3+' '+r.name).join('\n');
+  $('#rosterInfo').textContent=`วิชา: ${course().name}`;
+  const ex=S.exams.filter(e=>e.courseId===S.cur.course);
+  $('#examList').innerHTML=ex.map(e=>`<div class="fix"><span><b>${esc(e.name)}</b><br><span class="mut">${e.nq} ข้อ · ${fmt(e.pts)} คะแนน/ข้อ · ใบ ${e.sheet} ข้อ</span></span><button class="b sm" data-ed="${e.id}">แก้ไข</button></div>`).join('')||'<span class="mut">ยังไม่มีข้อสอบ</span>';
+  $$('[data-ed]').forEach(b=>b.onclick=()=>openEd(b.dataset.ed));
+  $('#hook').value=S.hook||'';$('#thr').value=S.thr;
+}
+$('#addCourse').onclick=()=>{const n=$('#newCourse').value.trim();if(!n)return toast('ใส่ชื่อวิชา');const c={id:uid(),name:n,code:$('#newCode').value.trim(),roster:[]};S.courses.push(c);S.cur.course=c.id;$('#newCourse').value='';$('#newCode').value='';fillSelectors();renderSet();toast('เพิ่มวิชาแล้ว')};
+$('#saveRoster').onclick=()=>{course().roster=$('#roster').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)[\s,\t]+(.*)$/)||l.match(/^(\d+)()$/);if(!m)return null;return{id3:m[1].slice(-3),name:m[2].trim()}}).filter(Boolean);save();renderSet();toast(`บันทึก ${course().roster.length} รายชื่อ`)};
+function openEd(id){
+  let e=S.exams.find(x=>x.id===id);
+  if(!e){e={id:uid(),courseId:S.cur.course,name:'',sheet:50,nq:50,pts:0.5,keys:{A:'',B:''},clos:'CLO1: 1-10',isNew:true}}
+  editing=e;$('#examEd').classList.remove('hide');$('#examEdTitle').textContent=e.isNew?'เพิ่มข้อสอบใหม่':'แก้ไขข้อสอบ';
+  $('#eName').value=e.name;$('#eSheet').value=e.sheet;$('#eNq').value=e.nq;$('#ePts').value=e.pts;$('#eClo').value=e.clos;
+  $('#keyBoxes').innerHTML=['A','B'].map(k=>`<div class="row" style="margin-bottom:6px"><b class="f0" style="width:46px">ชุด ${k}</b><input data-k="${k}" value="${esc(e.keys[k]||'')}" placeholder="เช่น จขกขง… หรือ 52124…"></div>`).join('');
+  $('#eDel').classList.toggle('hide',!!e.isNew);$('#examEd').scrollIntoView({behavior:'smooth'});
+}
+$('#addExam').onclick=()=>openEd(null);
+$('#eCancel').onclick=()=>{$('#examEd').classList.add('hide');editing=null};
+$('#eSave').onclick=()=>{const e=editing;if(!e)return;
+  const name=$('#eName').value.trim(),nq=+$('#eNq').value,sheet=+$('#eSheet').value;
+  if(!name)return toast('ใส่ชื่อข้อสอบ');if(!(nq>=1)||nq>sheet)return toast(`จำนวนข้อต้องอยู่ระหว่าง 1–${sheet}`);
+  const keys={};let bad='';$$('#keyBoxes input').forEach(i=>{const k=i.dataset.k,a=parseKey(i.value);keys[k]=i.value.trim();if(a.length&&a.length!==nq)bad+=` ชุด ${k} มี ${a.length} ข้อ`});
+  if(bad)return toast('เฉลยไม่ตรงจำนวนข้อ:'+bad);
+  Object.assign(e,{name,nq,sheet,pts:+$('#ePts').value||1,keys,clos:$('#eClo').value});
+  if(e.isNew){delete e.isNew;S.exams.push(e);S.cur.exam=e.id}
+  save();$('#examEd').classList.add('hide');editing=null;fillSelectors();renderSet();toast('บันทึกข้อสอบแล้ว')};
+$('#eDel').onclick=()=>{const e=editing;if(e&&confirm(`ลบข้อสอบ “${e.name}” พร้อมผลสอบทั้งหมด?`)){S.exams=S.exams.filter(x=>x.id!==e.id);S.results=S.results.filter(r=>r.examId!==e.id);$('#examEd').classList.add('hide');editing=null;fillSelectors();renderSet()}};
+$('#thr').onchange=e=>{S.thr=Math.min(.4,Math.max(.05,+e.target.value||.14));save()};
+$('#bkExp').onclick=()=>dl(`สำรองข้อมูลตรวจข้อสอบ_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(S),'application/json');
+$('#bkImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.courses||!d.exams)throw 0;if(confirm('แทนที่ข้อมูลปัจจุบันด้วยไฟล์สำรอง?')){S=d;save();fillSelectors();renderSet();toast('นำเข้าแล้ว')}}catch(x){toast('ไฟล์ไม่ถูกต้อง')}};r.readAsText(f);e.target.value=''};
+
+/* ================= NAV ================= */
+$$('#nav button').forEach(b=>b.onclick=()=>{$$('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['scan','res','set'].forEach(t=>$('#t-'+t).classList.toggle('hide',t!==b.dataset.t));
+  if(b.dataset.t!=='scan'&&stream)stopCam();
+  if(b.dataset.t==='res')renderRes();if(b.dataset.t==='set')renderSet()});
+fillSelectors();renderSet();
+window.__omr={processCanvas,readSheet,grade,LAYOUTS,handleImage,get cur(){return cur},S:()=>S};
+</script>
+</body>
+</html>
