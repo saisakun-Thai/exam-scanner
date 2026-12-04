@@ -30,11 +30,11 @@ button.b.sm{padding:6px 10px;font-size:14px;border-radius:8px}
 #camwrap{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;margin:0 auto}
 #cam{width:100%;height:100%;object-fit:cover;display:block}
 #guide{position:absolute;inset:0;pointer-events:none}
-#guide .q{position:absolute;left:12%;right:12%;top:8%;bottom:14%;border:2px dashed rgba(255,255,255,.7);border-radius:6px;transition:.2s}
+#guide .q{position:absolute;left:10%;right:10%;top:9%;aspect-ratio:182/218;border:2px dashed rgba(255,255,255,.75);border-radius:2px;transition:.2s}
 #guide.ready .q{border-color:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.35)}
-#guide i{position:absolute;width:9%;aspect-ratio:1;border:3px solid #ffd54a;border-radius:3px}
+#guide i{position:absolute;width:9%;aspect-ratio:1;border:3px solid #ffd54a;border-radius:3px;transform:translate(-50%,-50%)}
 #guide.ready i{border-color:#3ddc84}
-#guide i:nth-child(2){left:-4.5%;top:-4%}#guide i:nth-child(3){right:-4.5%;top:-4%}#guide i:nth-child(4){left:-4.5%;bottom:-4%}#guide i:nth-child(5){right:-6%;bottom:-5%;width:12%}
+#guide i:nth-child(1){left:0;top:0}#guide i:nth-child(2){left:100%;top:0}#guide i:nth-child(3){left:0;top:100%}#guide i:nth-child(4){left:100%;top:100%;width:12.5%}
 #status{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;text-align:center}
 #shot{display:block;width:100%;border-radius:10px;border:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left}th{background:#f0f4f6;position:sticky;top:0}
@@ -75,7 +75,7 @@ pre{background:#f0f4f6;padding:8px;border-radius:8px;overflow:auto;font-size:12p
    <label class="b s" style="text-align:center;margin:0;color:var(--ink)">ถ่าย/เลือกรูปจากเครื่อง
     <input type="file" id="fileIn" accept="image/*" capture="environment" class="hide"></label>
   </div>
-  <p class="mut">วางใบคำตอบบนโต๊ะให้เรียบ ให้ช่องสี่เหลี่ยมดำทั้ง 4 มุมเข้ากรอบ (ช่องมุมขวาล่างใหญ่กว่าเพื่อบอกทิศ) กรอบจะเปลี่ยนเป็นสีเขียวเมื่อพบครบ 4 มุม</p>
+  <p class="mut">วางใบคำตอบบนโต๊ะให้เรียบ ให้ช่องสี่เหลี่ยมดำแต่ละมุมของใบอยู่ในกรอบเหลืองทั้ง 4 มุม (ช่องดำมุมขวาล่างใหญ่กว่าเพื่อบอกทิศ) กรอบจะเปลี่ยนเป็นสีเขียวเมื่อพบครบ 4 มุม</p>
  </div>
 
  <div id="scanRes" class="hide">
@@ -308,7 +308,7 @@ async function startCam(){
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false});
     const v=$('#cam');v.srcObject=stream;await v.play();
     $('#btnShot').disabled=false;$('#btnCam').textContent='ปิดกล้อง';$('#status').textContent='จัดใบให้ 4 มุมเข้ากรอบ';
-    liveTimer=setInterval(liveCheck,450);
+    liveTimer=setInterval(liveCheck,700);
   }catch(err){$('#status').textContent='เปิดกล้องไม่ได้ — ใช้ปุ่ม “ถ่าย/เลือกรูปจากเครื่อง” แทนได้';toast('เปิดกล้องไม่ได้: '+(err.name||err))}
 }
 function stopCam(){clearInterval(liveTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#cam').srcObject=null;$('#btnShot').disabled=true;$('#btnCam').textContent='เปิดกล้อง';$('#guide').classList.remove('ready');$('#status').textContent='กดเปิดกล้อง'}
@@ -316,11 +316,11 @@ $('#btnCam').onclick=()=>stream?stopCam():startCam();
 const liveC=document.createElement('canvas');
 function liveCheck(){
   const v=$('#cam');if(!v.videoWidth)return;
-  const s=480/Math.max(v.videoWidth,v.videoHeight);liveC.width=Math.round(v.videoWidth*s);liveC.height=Math.round(v.videoHeight*s);
+  const s=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight));liveC.width=Math.round(v.videoWidth*s);liveC.height=Math.round(v.videoHeight*s);
   liveC.getContext('2d').drawImage(v,0,0,liveC.width,liveC.height);
   const M=findMarkers(toGray(liveC));
   const ok=M.ok&&M.orientOk;$('#guide').classList.toggle('ready',!!ok);
-  $('#status').textContent=ok?'พบครบ 4 มุม — กด “ถ่ายและตรวจ” ได้เลย':(M.ok?'พบ 4 มุมแต่ทิศอาจกลับ ตรวจให้มุมใหญ่อยู่ขวาล่าง':'ยังไม่พบมุมครบ 4 จุด');
+  $('#status').textContent=ok?'พบครบ 4 มุม — กด “ถ่ายและตรวจ” ได้เลย':(M.ok?'พบ 4 มุมแต่ทิศอาจกลับ ตรวจให้มุมใหญ่อยู่ขวาล่าง':'ยังไม่พบมุมครบ 4 จุด (ลองกด “ถ่ายและตรวจ” ได้เลย ระบบจะตรวจซ้ำอีกครั้ง)');
 }
 $('#btnShot').onclick=()=>{const v=$('#cam');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);handleImage(c)};
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);URL.revokeObjectURL(img.src);handleImage(c)};img.src=URL.createObjectURL(f);e.target.value=''};
